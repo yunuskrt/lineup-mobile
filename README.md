@@ -1,56 +1,114 @@
-# Welcome to your Expo app 👋
+# Lineup Mobile
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A real-time football trivia app for iOS and Android built with React Native, Expo and TypeScript, for fans who can still name a starting XI.
 
-## Get started
+![React Native](https://img.shields.io/badge/React_Native-0.88-61dafb)
+![Expo](https://img.shields.io/badge/Expo_SDK-58-000020)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
+[![Web demo](https://img.shields.io/badge/web_demo-live-brightgreen)](https://play-lineup.vercel.app)
 
-1. Install dependencies
+## Overview
 
-   ```bash
-   npm install
-   ```
+Lineup shows a real historical match, and players name one team's starting XI against a 15-second clock, solo or in a live 1v1 duel. This app was built to let phone and browser players compete in the same duels, under the same server-run rules. It is the **React Native** and **TypeScript** client: it uses a **REST API** and **WebSocket** events from a separate [NestJS backend](https://github.com/yunuskrt/lineup-backend), which makes every game decision.
 
-2. Start the app
+## Demo
 
-   ```bash
-   npx expo start
-   ```
+The app is not in the stores yet. The [web version](https://play-lineup.vercel.app) plays the same game on the same backend, with no sign-up needed.
 
-In the output, you'll find options to open the app in a
+| Solo turn | Live duel | Run summary |
+| --- | --- | --- |
+| ![Solo turn: four players named on the pitch, with the clock at 8 seconds and two lives left](context/docs/screenshots/solo-turn.png) | ![Live duel on the opponent's turn: your finds in blue, theirs in orange](context/docs/screenshots/duel.png) | ![Run summary: 6 of 11 named, with accuracy and best streak](context/docs/screenshots/summary.png) |
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+The screenshots use made-up players and clubs.
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## Features
 
-## Get a fresh project
+- **Runs live 1v1 duels** over **WebSocket (Socket.IO)**, through matchmaking or a private room with a 6-character code.
+- **Recovers from dropped connections**: rejoins a duel in progress and shows the time left before a forfeit.
+- **Integrates a REST API** for accounts, solo games, match search and profiles, and validates each response with **Zod** schemas.
+- **Manages server state** with **TanStack Query** (caching, retries, pagination, offline handling) and live duel state with a tested **React** reducer.
+- **Handles authentication** with bearer tokens in the device's secure storage, and guest accounts that upgrade without losing history.
+- **Supports accessibility (a11y)** with screen reader labels, scalable text and reduced motion.
+- **Uses native features**: haptics, synthesized sound, the share sheet and deep links that open a room invite.
 
-When you're ready, run:
+## Tech Stack
 
-```bash
-npm run reset-project
+| Layer | Technologies |
+| --- | --- |
+| Mobile | React Native 0.88, Expo SDK 58, Expo Router, React 19, TypeScript |
+| Styling / UI | NativeWind (Tailwind CSS), Reanimated, Gesture Handler, React Native SVG, Lucide |
+| Data / Real-time | TanStack Query, Socket.IO client, Zod |
+| Device | Expo SecureStore, Expo Haptics, React Native Audio API |
+| Testing | Vitest |
+| Code quality | ESLint, Prettier |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  UI[Screens and components] --> Hooks[Hooks and TanStack Query]
+  Hooks --> Client[Typed API client]
+  Client -->|REST + bearer token| API[NestJS backend]
+  Client <-->|Socket.IO| API
+  Web[Web client] <--> API
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+- **No game logic on the phone:** the server owns the clock, the lives, the turns and the answers.
+- **Checked at the boundary:** every response and socket event is parsed before a screen sees it.
+- **Versioned protocol:** the socket handshake sends a version number, so the server can ask an outdated app to update.
 
-### Other setup steps
+## Getting Started
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+**Prerequisites:** Node.js 22 (22.13 or later), npm, and Xcode (iOS) or Android Studio (Android) with a simulator or emulator. The app uses native modules, so it does not run in Expo Go.
 
-## Learn more
+```bash
+git clone https://github.com/yunuskrt/lineup-mobile.git
+cd lineup-mobile
+npm ci
+cp .env.example .env.local
+npm run ios        # or: npm run android
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+The first run compiles the native app, so it takes longer than later ones. After that, `npm start` is enough to open the installed build.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+This uses the hosted backend, which sleeps when idle: the first request can take up to a minute. To run your own, follow the [lineup-backend](https://github.com/yunuskrt/lineup-backend) setup and use `http://localhost:8080` on the iOS Simulator or `http://10.0.2.2:8080` on the Android emulator.
 
-## Join the community
+| Variable | Purpose |
+| --- | --- |
+| `EXPO_PUBLIC_API_URL` | Address of the backend, with no path or trailing slash (required) |
+| `EXPO_PUBLIC_WEB_URL` | Address of the web app, added to shared room invites (optional) |
 
-Join our community of developers creating universal apps.
+## Project Structure
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```text
+src/
+  app/          Screens and navigation (Expo Router)
+  components/   UI, grouped by feature
+  hooks/        Data fetching and game state
+  lib/          API clients, reducers and utilities
+  styles/       Design tokens, motion and sound settings
+  types/        Shared TypeScript types
+```
+
+## Testing
+
+```bash
+npm test             # unit tests (Vitest)
+npm run typecheck    # TypeScript
+npm run lint         # ESLint
+npm run build        # bundles iOS and Android
+```
+
+More than 1,300 **unit tests** cover the API and socket clients, reducers, validation and utilities. They run without a network or a device.
+
+## Roadmap
+
+- Complete a VoiceOver and TalkBack pass on every screen.
+- Add end-to-end tests, including a duel between a phone and a browser.
+- Add error monitoring, then release on the App Store and Google Play.
+
+## License and Author
+
+© Yunus Kerestecioglu. All rights reserved: you may read the code, but not reuse it.
+
+[GitHub](https://github.com/yunuskrt) · [Website](https://yunuskerestecioglu.com) · Web client: [lineup-web](https://github.com/yunuskrt/lineup-web)
